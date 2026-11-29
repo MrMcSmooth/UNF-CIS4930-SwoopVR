@@ -1,26 +1,23 @@
 using UnityEngine;
-using TMPro;
+using UnityEngine.XR.Interaction.Toolkit;
 
 public class TutorialManager : MonoBehaviour
 {
-    [Header("UI References")]
-    public TextMeshProUGUI tutorialText;
+    private bool flashlightFound = false;
 
-    [Header("Target Object")]
-    public GameObject flashlight;
-
-    public void OnFlashlightPickedUp()
+    public void OnFlashlightPickedUp(SelectEnterEventArgs args)
     {
-        // hide flashlight
-        if (flashlight != null)
-        {
-            flashlight.SetActive(false);
-        }
+        if (flashlightFound)
+            return;
 
-        // update text
-        if (tutorialText != null)
-        {
-            tutorialText.text = "Nice work.";
-        }
+        flashlightFound = true;
+
+        DialogueManager.Instance.ClearObjective();
+
+        DialogueManager.Instance.ShowDialogueThenObjective(
+            "This thing looks kinda janky. Might need cranking often.",
+            6f,
+            "Press '[FILL THIS IN, MICHAEL]' to turn it on."
+        );
     }
 }

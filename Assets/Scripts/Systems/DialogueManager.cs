@@ -26,6 +26,12 @@ public class DialogueManager : MonoBehaviour
 
     public void SetObjective(string objective)
     {
+        if (string.IsNullOrEmpty(objective))
+        {
+            objectiveText.text = "";
+            return;
+        }
+
         objectiveText.text = "OBJECTIVE:\n" + objective;
     }
 
