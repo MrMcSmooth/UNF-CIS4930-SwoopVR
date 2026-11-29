@@ -15,10 +15,10 @@ MonoBehaviour:
   m_LayerNames:
   - Default
   - CloseGrab
-  - 
-  - 
-  - 
-  - 
+  - BlueBarrel
+  - GrayBarrel
+  - RedBarrel
+  - YellowBarrel
   - 
   - 
   - 
