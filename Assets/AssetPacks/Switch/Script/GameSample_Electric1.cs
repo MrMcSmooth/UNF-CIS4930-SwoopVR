@@ -12,7 +12,7 @@ public class GameSample_Electric1 : MonoBehaviour
 
     void Start ()
     {
-        electric1.onComplete += OnComplete;
+        electric1.onComplete.AddListener(OnComplete);
     }
 
     private void OnComplete()

@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class SceneTransport : MonoBehaviour
 {
@@ -9,9 +8,7 @@ public class SceneTransport : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
-            SceneManager.LoadScene(loadScene);
-            Debug.Log("Hello from if");
+            LoadingScreen.Instance.LoadScene(loadScene);
         }
-        Debug.Log("Hello from out");
     }
 }

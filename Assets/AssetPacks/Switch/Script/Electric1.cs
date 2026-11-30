@@ -4,8 +4,8 @@ using UnityEngine;
 
 public class Electric1 : MonoBehaviour
 {
-    public delegate void OnComplete();
-    public OnComplete onComplete;
+    public UnityEngine.Events.UnityEvent onComplete =
+        new UnityEngine.Events.UnityEvent();
 
     [HideInInspector]
     public int[] buttonPressed = new int[5] { 0, 0, 0, 0, 0};
@@ -171,7 +171,7 @@ public class Electric1 : MonoBehaviour
         }
         audioSource.PlayOneShot(complete_sound);
 
-        onComplete();
+        onComplete?.Invoke();
     }
 
     private float timeLight = 0;
