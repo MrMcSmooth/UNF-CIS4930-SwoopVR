@@ -1,20 +1,13 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class ClickButtonObject_Electric1 : MonoBehaviour
 {
     public int clickIndex = 0;
     public Electric1 electric1;
 
-    private float num = -90;
+    private float num = -90f;
 
-    private void Start()
-    {
-    }
-
-    void OnMouseDown()
+    public void FlipSwitch()
     {
         electric1.ClickButton(clickIndex);
     }
@@ -29,6 +22,7 @@ public class ClickButtonObject_Electric1 : MonoBehaviour
         {
             num += (0 - num) / 2;
         }
+
         transform.localRotation = Quaternion.Euler(num, 0, 0);
     }
 }
