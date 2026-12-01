@@ -14,6 +14,16 @@ public class CrankCharger : MonoBehaviour
 
     private float lastAngle;
 
+    public void GrabDebug()
+    {
+        Debug.Log("CRANK GRABBED");
+    }
+
+    public void HoverDebug()
+    {
+        Debug.Log("CRANK DETECTED");
+    }
+
     private void Awake()
     {
         if(hinge == null) hinge = GetComponent<HingeJoint>();
@@ -31,11 +41,7 @@ public class CrankCharger : MonoBehaviour
     {
         if (hinge == null || battery == null) return;
 
-        if(grabInteractable == null || !grabInteractable.isSelected)
-        {
-            lastAngle = hinge.angle;
-            return;
-        }
+
 
         float currentAngle = hinge.angle;
 

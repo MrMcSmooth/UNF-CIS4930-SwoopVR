@@ -12,17 +12,38 @@ public class DialogueManager : MonoBehaviour
 
     private Coroutine currentDialogue;
 
+    [Header("Screen Effects")]
+    [SerializeField] private GameObject blackScreen;
+
+    public void SetBlackScreen(bool active)
+    {
+        if (blackScreen != null)
+            blackScreen.SetActive(active);
+    }
+
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        Instance = this;
     }
+
+    private void Start()
+{
+    if (dialogueText == null)
+    {
+        GameObject obj = GameObject.Find("DialogueText");
+
+        if (obj != null)
+            dialogueText = obj.GetComponent<TMP_Text>();
+    }
+
+    if (objectiveText == null)
+    {
+        GameObject obj = GameObject.Find("ObjectiveText");
+
+        if (obj != null)
+            objectiveText = obj.GetComponent<TMP_Text>();
+    }
+}
 
     public void SetObjective(string objective)
     {
@@ -35,15 +56,26 @@ public class DialogueManager : MonoBehaviour
         objectiveText.text = "OBJECTIVE:\n" + objective;
     }
 
+    public void SetDialogue(string dialogue)
+    {
+        StopCurrentDialogue();
+
+        dialogueText.text = dialogue;
+    }
+
+    public void ClearDialogue()
+    {
+        StopCurrentDialogue();
+
+        dialogueText.text = "";
+    }
+
     public void ShowDialogueThenObjective(
         string dialogue,
         float duration,
         string objective)
     {
-        if (currentDialogue != null)
-        {
-            StopCoroutine(currentDialogue);
-        }
+        StopCurrentDialogue();
 
         currentDialogue =
             StartCoroutine(DialogueThenObjectiveRoutine(
@@ -64,10 +96,30 @@ public class DialogueManager : MonoBehaviour
         dialogueText.text = "";
 
         SetObjective(objective);
+
+        currentDialogue = null;
     }
 
     public void ClearObjective()
     {
         objectiveText.text = "";
+    }
+
+    private void StopCurrentDialogue()
+    {
+        if (currentDialogue != null)
+        {
+            StopCoroutine(currentDialogue);
+
+            currentDialogue = null;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 }

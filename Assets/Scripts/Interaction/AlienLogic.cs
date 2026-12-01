@@ -33,6 +33,13 @@ public class AlienLogic : MonoBehaviour
     [SerializeField] private float chaseStopDistance = 1.5f;
     [SerializeField] private float chaseUpdateInterval = 0.2f;
 
+    [Header("Death Settings")]
+    [SerializeField] private float killDistance = 1.2f;
+    [SerializeField] private float killHeightDifference = 1.5f;
+    [SerializeField] private LayerMask deathObstacleMask;
+
+    private bool playerKilled = false;
+
     [Header("Mimic Animation")]
     [SerializeField] private float bodyHeight = 0.8f;
     [SerializeField] private float rotationSpeed = 8f;
@@ -57,38 +64,79 @@ public class AlienLogic : MonoBehaviour
     private float hideTimer;
     private float nextChaseUpdate;
 
+    private void FindPlayer()
+    {
+        if (Loading.Instance != null)
+        {
+            player = Loading.Instance.PlayerCamera;
+        }
+        else if (Camera.main != null)
+        {
+            player = Camera.main.transform;
+        }
+    }
+
     void Start()
     {
         myMimic = GetComponent<Mimic>();
 
-        if (player == null && Camera.main != null)
-            player = Camera.main.transform;
+        FindPlayer();
 
-        if (agent == null || player == null ||
-            myMimic == null || !agent.isOnNavMesh)
+        if (agent == null)
+        {
+            Debug.LogError("NavMesh Agent is not assigned!");
+            enabled = false;
+            return;
+        }
+
+        if (myMimic == null)
+        {
+            Debug.LogError("Mimic component is missing!");
+            enabled = false;
+            return;
+        }
+
+        if (!agent.isOnNavMesh)
+        {
+            NavMeshQueryFilter filter = new NavMeshQueryFilter
+            {
+                agentTypeID = agent.agentTypeID,
+                areaMask = agent.areaMask
+            };
+
+            if (NavMesh.SamplePosition(
+                agent.transform.position,
+                out NavMeshHit hit,
+                2f,
+                filter))
+            {
+                if (!agent.Warp(hit.position))
+                {
+                    Debug.LogError("Failed to warp agent onto NavMesh!");
+                    enabled = false;
+                    return;
+                }
+            }
+            else
+            {
+                Debug.LogError("No valid NavMesh near navigator!");
+                enabled = false;
+                return;
+            }
+        }
+
+        if (agent.transform == transform ||
+            agent.transform.IsChildOf(transform) ||
+            transform.IsChildOf(agent.transform))
         {
             Debug.LogError(
-                "AlienLogic: Missing reference or NavMeshAgent is not on a NavMesh.",
+                "Alien and Navigator must be separate objects!",
                 this
             );
 
             enabled = false;
             return;
         }
-
-        // The navigator must be a separate object
-        // because the Mimic body floats above the ground.
-        if (agent.gameObject == gameObject)
-        {
-            Debug.LogError(
-                "AlienLogic: Assign a separate MimicNavigator object.",
-                this
-            );
-
-            enabled = false;
-            return;
-        }
-
         agent.updateRotation = false;
 
         alienRenderer = GetComponent<Renderer>();
@@ -107,11 +155,20 @@ public class AlienLogic : MonoBehaviour
 
     void Update()
     {
-        if (agent == null || !agent.isOnNavMesh)
+        if (agent == null || !agent.isOnNavMesh || playerKilled)
             return;
 
-        if (currentState == AlienState.Patrol ||
-            currentState == AlienState.Chase)
+        if (Loading.Instance != null &&
+            Loading.Instance.IsReloading)
+            return;
+
+        // Keep looking until the persistent player is found.
+        if (player == null)
+            FindPlayer();
+
+        if (player != null &&
+            (currentState == AlienState.Patrol ||
+            currentState == AlienState.Chase))
         {
             float distance = HorizontalDistance(
                 agent.transform.position,
@@ -124,9 +181,30 @@ public class AlienLogic : MonoBehaviour
                 BeginChase();
             }
             else if (currentState == AlienState.Chase &&
-                     distance >= loseDistance)
+                    distance >= loseDistance)
             {
                 BeginPatrol();
+            }
+
+            // Kill the player only while chasing.
+            if (currentState == AlienState.Chase &&
+                distance <= killDistance &&
+                Mathf.Abs(transform.position.y -
+                        player.position.y) <= killHeightDifference)
+            {
+                // Prevent killing through walls.
+                bool blocked = Physics.Linecast(
+                    transform.position,
+                    player.position,
+                    deathObstacleMask,
+                    QueryTriggerInteraction.Ignore
+                );
+
+                if (!blocked)
+                {
+                    KillPlayer();
+                    return;
+                }
             }
         }
 
@@ -203,6 +281,12 @@ public class AlienLogic : MonoBehaviour
 
     private void Chase()
     {
+        if (player == null)
+        {
+            BeginPatrol();
+            return;
+        }
+
         if (Time.time < nextChaseUpdate)
             return;
 
@@ -212,35 +296,102 @@ public class AlienLogic : MonoBehaviour
             Time.time + chaseUpdateInterval;
     }
 
+    private void KillPlayer()
+    {
+        if (playerKilled)
+            return;
+
+        if (Loading.Instance == null)
+        {
+            Debug.LogError("Loading manager not found!");
+            return;
+        }
+
+        if (!Loading.Instance.RestartLevel())
+            return;
+
+        playerKilled = true;
+
+        agent.isStopped = true;
+        agent.ResetPath();
+
+        myMimic.velocity = Vector3.zero;
+
+        if (DialogueManager.Instance != null)
+        {
+            DialogueManager.Instance.ClearDialogue();
+            DialogueManager.Instance.ClearObjective();
+        }
+
+        Debug.Log("Player was killed by the alien.");
+    }
+
     public void Scared()
     {
         if (!isActiveAndEnabled ||
+            playerKilled ||
             agent == null ||
-            !agent.isOnNavMesh ||
-            currentState == AlienState.Flee ||
+            !agent.isOnNavMesh)
+        {
+            return;
+        }
+
+        if (currentState == AlienState.Flee ||
             currentState == AlienState.Hide)
         {
             return;
         }
 
+        Debug.Log("Alien received scare command!");
+
         if (hideSpot == null)
         {
-            Debug.LogWarning("AlienLogic: No hide spot assigned.");
+            Debug.LogWarning("Alien has no hide spot!");
             return;
         }
 
-        currentState = AlienState.Flee;
+        NavMeshQueryFilter filter = new NavMeshQueryFilter
+        {
+            agentTypeID = agent.agentTypeID,
+            areaMask = agent.areaMask
+        };
 
-        sDuration = sMaxDuration;
+        if (!NavMesh.SamplePosition(
+            hideSpot.position,
+            out NavMeshHit hit,
+            2f,
+            filter))
+        {
+            Debug.LogWarning("Hide spot is not near a NavMesh!");
+            return;
+        }
 
-        if (alienRenderer != null && newMaterial != null)
-            alienRenderer.material = newMaterial;
+        NavMeshPath path = new NavMeshPath();
 
+        if (!agent.CalculatePath(hit.position, path) ||
+            path.status != NavMeshPathStatus.PathComplete)
+        {
+            Debug.LogWarning("Alien cannot reach its hide spot!");
+            return;
+        }
+
+        agent.ResetPath();
         agent.isStopped = false;
         agent.speed = scaredSpeed;
         agent.stoppingDistance = 0.1f;
 
-        SetNavDestination(hideSpot.position);
+        if (!agent.SetPath(path))
+        {
+            Debug.LogWarning("Failed to assign escape path!");
+            BeginPatrol();
+            return;
+        }
+
+        currentState = AlienState.Flee;
+        sDuration = sMaxDuration;
+
+        if (alienRenderer != null && newMaterial != null)
+            alienRenderer.material = newMaterial;
 
         Debug.Log("Mimic is fleeing!");
     }
@@ -293,6 +444,12 @@ public class AlienLogic : MonoBehaviour
 
         sDuration = sMaxDuration;
 
+        if (player == null)
+        {
+            BeginPatrol();
+            return;
+        }
+
         float distance = HorizontalDistance(
             agent.transform.position,
             player.position
@@ -316,13 +473,30 @@ public class AlienLogic : MonoBehaviour
 
     private void SetNavDestination(Vector3 destination)
     {
+        NavMeshQueryFilter filter = new NavMeshQueryFilter
+        {
+            agentTypeID = agent.agentTypeID,
+            areaMask = agent.areaMask
+        };
+
         if (NavMesh.SamplePosition(
             destination,
             out NavMeshHit hit,
             3f,
-            agent.areaMask))
+            filter))
         {
-            agent.SetDestination(hit.position);
+            bool success = agent.SetDestination(hit.position);
+
+            Debug.Log(
+                "Destination: " + hit.position +
+                " | Success: " + success
+            );
+        }
+        else
+        {
+            Debug.LogWarning(
+                "No NavMesh found near: " + destination
+            );
         }
     }
 

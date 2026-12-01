@@ -36,6 +36,14 @@ public class FlashlightBattery : MonoBehaviour
 
     public void RechargeBattery(float amount)
     {
+        if (float.IsNaN(amount) || float.IsInfinity(amount))
+        {
+            Debug.LogWarning("Invalid charge amount: " + amount);
+            return;
+        }
+
+        if (amount <= 0f) return;
+
         batteryLife += amount;
         batteryLife = Mathf.Clamp(batteryLife, 0f, maxBatteryLife);
     }

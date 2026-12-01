@@ -37,7 +37,7 @@ public class TutorialManager : MonoBehaviour
         DialogueManager.Instance.ShowDialogueThenObjective(
             "Looks like the power is out and the doors locked. I need to get this thing running.",
             6f,
-            "Restore power by activating all the lights"
+            "Restore power by activating all the lights by using 'GRIP' on the switchbox"
         );
     }
 

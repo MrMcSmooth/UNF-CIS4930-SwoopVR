@@ -35,7 +35,7 @@ public class FlashlightTutorialProgression : MonoBehaviour
             DialogueManager.Instance.ShowDialogueThenObjective(
                 "Dumb thing barely lasted ten seconds.",
                 4f,
-                "Using the left controller, crank the flashlight to charge it."
+                "Using the left controller, crank the flashlight by using 'GRIP' and rotate the flashlight handle."
             );
         }
 

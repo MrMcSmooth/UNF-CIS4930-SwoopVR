@@ -33,13 +33,16 @@ public class debugRay : MonoBehaviour
 
         RaycastHit hit;
 
-        if (Physics.Raycast(
+        if (Physics.SphereCast(
             rayOrigin.position,
+            0.25f,
             rayOrigin.forward,
             out hit,
-            rayDistance))
+            rayDistance,
+            Physics.AllLayers,
+            QueryTriggerInteraction.Collide))
         {
-           // Debug.Log("Flashlight hit: " + hit.collider.gameObject.name);
+            Debug.Log("Flashlight hit: " + hit.collider.gameObject.name);
 
             AlienLogic alien =
                 hit.collider.GetComponentInParent<AlienLogic>();
